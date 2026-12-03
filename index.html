@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>旅のきろく | Travel Log</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="app.js"></script>
+</head>
+
+<body>
+    <header>
+        <div class="brand"><small>MY TRAVEL JOURNAL</small>
+            <h1>旅のきろく<span> / Travel Log</span></h1>
+        </div><button id="homeBtn" hidden class="secondary">全国地図へ戻る</button>
+    </header>
+    <main id="main">
+        <section id="home">
+            <div class="hero">
+                <div>
+                    <div class="eyebrow">MY JAPAN MAP</div>
+                    <h2>旅した場所を、色に。</h2>
+                    <p>都道府県を選んで、旅の思い出を残そう。</p>
+                </div>
+                <div class="count"><strong id="count">0</strong><span> / 47 都道府県</span>
+                    <div id="rate">0.0%</div>
+                </div>
+            </div>
+            <div class="progress">
+                <div id="progressBar"></div>
+            </div>
+            <div class="home-layout">
+                <section class="panel map-panel">
+                    <div class="heading">
+                        <div>
+                            <h2>日本地図</h2>
+                            <p>地図をタップして記録を開く</p>
+                        </div>
+                        <div class="tools"><button id="zoomOut" aria-label="縮小">−</button><button id="zoomIn"
+                                aria-label="拡大">＋</button><button id="resetZoom">全体</button></div>
+                    </div>
+                    <div id="mapStatus" role="status" class="muted">地図データを読み込み中…</div>
+                    <div id="mapFrame"><svg id="map" viewBox="0 0 800 650" aria-label="日本地図">
+                            <g id="mapLayer"></g>
+                        </svg></div>
+                    <div class="selectline"><label for="prefSelect">都道府県から選ぶ</label><select id="prefSelect">
+                            <option value="">選択してください</option>
+                        </select></div>
+                    <div class="map-credit" id="credit"></div>
+                </section>
+                <aside class="side">
+                    <section class="panel">
+                        <div class="heading">
+                            <h2>色の凡例</h2><button id="legendBtn" class="secondary">編集</button>
+                        </div>
+                        <div id="legend"></div>
+                    </section>
+                    <section class="panel">
+                        <div class="heading">
+                            <h2>地方別の達成率</h2><span id="recordCount" class="muted"></span>
+                        </div>
+                        <div id="regions"></div>
+                    </section>
+                </aside>
+            </div>
+            <section class="panel list-panel">
+                <div class="heading">
+                    <h2>都道府県一覧</h2><select id="filter">
+                        <option value="all">すべて</option>
+                        <option value="visited">訪問済み</option>
+                        <option value="unvisited">未訪問</option>
+                    </select>
+                </div>
+                <div id="prefList"></div>
+            </section>
+        </section>
+        <section id="detail" hidden>
+            <div class="panel detail-hero"><button class="secondary back" id="backBtn">← 全国地図に戻る</button><svg
+                    id="prefShape" viewBox="0 0 360 220" aria-label="都道府県の形"></svg>
+                <div class="eyebrow" id="detailRegion"></div>
+                <h2 id="prefName"></h2>
+                <p id="prefInfo" class="muted"></p>
+                <div id="palette"></div><button class="secondary" id="clearColor">色を解除する</button>
+            </div>
+            <section class="records">
+                <div class="heading">
+                    <h2>思い出一覧</h2><select id="sort">
+                        <option value="created">登録順（古い順）</option>
+                        <option value="newest">新着順</option>
+                        <option value="visit">訪問日順</option>
+                    </select>
+                </div><button class="primary add" id="addRecord">＋ 思い出を追加</button>
+                <div id="records"></div>
+            </section>
+        </section>
+        <div id="notice" role="status" hidden></div>
+    </main>
+    <footer>Travel Log · v0.1.0　|　このブラウザに保存されます</footer>
+    <dialog id="recordDialog">
+        <form id="recordForm">
+            <div class="heading">
+                <h2 id="formTitle">思い出を追加</h2><button type="button" class="secondary closeDialog">閉じる</button>
+            </div><label>タイトル<input name="title" placeholder="例：札幌旅行"></label>
+            <div class="date-row"><label>訪問開始日<input type="date" name="start"></label><label>訪問終了日<input type="date"
+                        name="end"></label></div><label>コメント<textarea name="comment" rows="5"
+                    placeholder="旅の思い出を自由に書いてください"></textarea></label><label>写真（最大10枚・元ファイルのまま保存）<input type="file"
+                    id="photoInput" accept="image/*" multiple></label>
+            <p class="muted" id="photoCount"></p>
+            <div id="photoEdit"></div>
+            <p id="formError" role="alert" class="error"></p>
+            <div class="dialog-actions"><button type="button" class="secondary closeDialog">キャンセル</button><button
+                    type="submit" class="primary" id="saveRecord">保存する</button></div>
+        </form>
+    </dialog>
+    <dialog id="legendDialog">
+        <form id="legendForm">
+            <div class="heading">
+                <h2>色の意味を編集</h2><button type="button" class="secondary closeDialog">閉じる</button>
+            </div>
+            <p class="muted">意味を空欄にしても、自由に色を選べます。</p>
+            <div id="legendInputs"></div>
+            <div class="dialog-actions"><button type="button" class="secondary closeDialog">キャンセル</button><button
+                    class="primary" type="submit">保存する</button></div>
+        </form>
+    </dialog>
+</body>
+
+</html>
