@@ -511,27 +511,37 @@ $("#legendForm").addEventListener("submit", async (e) => {
   }
 });
 // Map geometry is independent of journal storage. Prefer local GeoJSON, then the public-domain source.
+// Source datasets can use incompatible numeric IDs (e.g. GN/FIPS vs JIS).
+// Match exact normalized prefecture names first; never interpret generic IDs.
+function normalizePrefName(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_・.‐‑–—-]+/g, "");
+}
+const prefNameIndex = new Map();
+for (let i = 0; i < names.length; i++) {
+  const jp = names[i],
+    en = roman[i];
+  const aliases = [
+    jp,
+    en,
+    en + " prefecture",
+    en + " ken",
+    en + " fu",
+    en + " to",
+    en + " metropolis",
+    en + " province",
+  ];
+  if (i !== 0) aliases.push(jp.slice(0, -1));
+  if (i === 0) aliases.push("Hokkaidou", "Hokkaido do");
+  for (const a of aliases) prefNameIndex.set(normalizePrefName(a), i + 1);
+}
 function featureID(f) {
   const p = f.properties || {};
-  for (const k of [
-    "iso_3166_2",
-    "gn_a1_code",
-    "shapeISO",
-    "id",
-    "code",
-    "code_local",
-    "pref_code",
-    "N03_007",
-  ]) {
-    let v = p[k];
-    if (v !== null && v !== undefined) {
-      v = String(v);
-      if (/^(JP[-.]?)?\d{1,2}$/i.test(v)) {
-        const n = Number(v.replace(/^JP[-.]?/i, ""));
-        if (n >= 1 && n <= 47) return n;
-      }
-    }
-  }
+  const matches = new Set();
   for (const k of [
     "nam_ja",
     "name_local",
@@ -540,20 +550,22 @@ function featureID(f) {
     "shapeName",
     "NAME_1",
     "N03_001",
+    "nam_en",
+    "name_en",
+    "prefecture",
+    "prefecture_name",
+    "name_ja",
+    "ja",
+    "en",
   ]) {
-    const v = String(p[k] || "")
-      .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
-    const i = names.findIndex(
-      (n, j) =>
-        v === n.toLowerCase() ||
-        v === n.slice(0, -1) ||
-        v === roman[j].toLowerCase() ||
-        v.startsWith(roman[j].toLowerCase() + " "),
-    );
-    if (i >= 0) return i + 1;
+    const n = prefNameIndex.get(normalizePrefName(p[k]));
+    if (n) matches.add(n);
   }
+  if (matches.size === 1) return [...matches][0];
+  if (matches.size > 1)
+    throw Error("都道府県名が矛盾しています: " + JSON.stringify(p));
+  // A named feature with an unrecognized name is not safe to assign by code.
+  // Unnamed minor islands are omitted rather than assigned to the wrong prefecture.
   return null;
 }
 function polygonList(g) {
@@ -617,9 +629,22 @@ function addRegion(path, id, root) {
 function inset(x, y, w, h, label) {
   const root = $("#mapLayer");
   root.append(
-    sv("rect", { x, y, width: w, height: h, rx: 8, class: "inset-box" }),
+    sv("rect", {
+      x,
+      y,
+      width: w,
+      height: h,
+      rx: 8,
+      class: "inset-box",
+      "pointer-events": "none",
+    }),
   );
-  const t = sv("text", { x: x + 8, y: y + 17, class: "inset-label" });
+  const t = sv("text", {
+    x: x + 8,
+    y: y + 17,
+    class: "inset-label",
+    "pointer-events": "none",
+  });
   t.textContent = label;
   root.append(t);
 }
@@ -637,10 +662,10 @@ function drawGeo(data, source) {
   if (next.size !== 47) throw Error(`都道府県データ不足 ${next.size}`);
   geometry = next;
   clear($("#mapLayer"));
-  for (const [id, g] of geometry)
-    for (const d of g.paths) addRegion(d, id, $("#mapLayer"));
   inset(25, 495, 232, 150, "沖縄県");
   inset(535, 475, 225, 155, "東京都・離島");
+  for (const [id, g] of geometry)
+    for (const d of g.paths) addRegion(d, id, $("#mapLayer"));
   mapReady = true;
   mapKind = "geo";
   $("#mapStatus").textContent = "";
